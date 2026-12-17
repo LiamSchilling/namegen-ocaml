@@ -21,10 +21,9 @@
  (name namegen)
  (synopsis "Generation of globally unique names and identifiers")
  (description
-  "This package provides multiple implementations of an interface for generation of globally unique names associated with small integer identifiers. This is ideal for the common application of map data structures keyed by names, and especially for dense representations. Memory management mechanisms are exposed to the user, allowing one to erase names that are no longer in use, and to take advantage of the resulting free identifiers by way of various relabeling strategies to compress the identifier space. A formal specification of the interface is written in the Gospel specification language.")
+  "This package provides multiple implementations of an interface for generation of globally unique names associated with small integer identifiers. Applications include abstract binding syntax, node/state generation for unbounded graph/state models, and dense representations of name-indexed maps. Memory management mechanisms are exposed to the user, allowing one to erase names that are no longer in use, and to take advantage of the freed up identifiers by way of relabeling strategies that compress the identifier space.")
  (depends
-  (ocaml (>= 5.3.0))
-  (gospel (>= 0.3.1))
+  (ocaml (>= 5.2))
   (ocamlformat (and (= 0.30.0) :with-dev-setup)))
  (tags
   ("name generation"

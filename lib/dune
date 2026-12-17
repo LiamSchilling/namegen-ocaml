@@ -1,12 +1,3 @@
 (library
  (public_name namegen)
- (wrapped false)
- (modules_without_implementation namegen_intf)
- (preprocess
-  (pps gospel.ppx -- -pp "gospel pps")))
-
-(rule
- (alias default)
- (deps namegen_intf.mli)
- (action
-  (run gospel check %{dep:namegen_intf.mli})))
+ (wrapped false))

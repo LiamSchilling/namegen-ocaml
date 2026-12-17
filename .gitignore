@@ -33,7 +33,6 @@ setup.log
 
 # Dune generated files
 *.install
-*.gospel
 
 # Local OPAM switch
 _opam/

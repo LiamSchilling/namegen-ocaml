@@ -6,23 +6,34 @@ module MakeGreedyNamegen : Namegen
     {i stable}, in the sense that [compress ()] does not preserve the creation
     order of names.
 
-    Time complexity:
-    - [create ()] - {i O(1)} amortized
-    - [erase n] - {i O(1)} worst-case
-    - [validate n] - {i O(1)} worst-case
-    - [get_id n] - {i O(1)} worst-case
-    - [bound_id ()] - {i O(1)} worst-case
-    - [compress ()] - {i O(1)} average-case amortized *)
+    Cost specification:
+    - [create ()] - {i O(1)} time amortized
+    - [erase n] - {i O(1)} time worst-case
+    - [validate n] - {i O(1)} time worst-case
+    - [get_id n] - {i O(1)} time worst-case
+    - [bound_id ()] - {i O(1)} time worst-case
+    - [equal n m] - {i O(1)} time worst-case
+    - [r = compress ()] - {i O(1)} time amortized; the potential {i |}[r]{i |}
+      of [r] is defined as the number of successful calls to [erase n] since the
+      previous call to [compress ()]
+    - [relabel ~move:m r] - {i O(|}[r]{i |)} time worst-case, assuming the array
+      interface [m] is constant-time; because of the definition of
+      {i |}[r]{i |}, a constant number of calls to [relabel a r] may be
+      amortized to {i O(1)} time *)
 
 module MakeStableNamegen : Namegen
 (** An implementation of [Namegen] that reassembles the entire data structure
     per call to [compress ()]. This implementation IS {i stable}, in the sense
     that [compress ()] preserves the creation order of names.
 
-    Time complexity:
-    - [create ()] - {i O(1)} worst-case
-    - [erase n] - {i O(1)} worst-case
-    - [validate n] - {i O(1)} worst-case
-    - [get_id n] - {i O(1)} worst-case
-    - [bound_id ()] - {i O(1)} worst-case
-    - [compress ()] - {i O([bound_id ()])} worst-case *)
+    Cost specification:
+    - [create ()] - {i O(1)} time worst-case
+    - [erase n] - {i O(1)} time worst-case
+    - [validate n] - {i O(1)} time worst-case
+    - [get_id n] - {i O(1)} time worst-case
+    - [bound_id ()] - {i O(1)} time worst-case
+    - [equal n m] - {i O(1)} time worst-case
+    - [r = compress ()] - {i O(}[bound_id ()]{i )} time worst-case; the
+      potential {i |}[r]{i |} of [r] is defined as [bound_id ()]
+    - [relabel ~move:m r] - {i O(|}[r]{i |)} time worst-case, assuming the array
+      interface [m] is constant-time *)

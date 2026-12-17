@@ -2,14 +2,16 @@ module type Namegen = Namegen_intf.Namegen
 
 module MakeGreedyNamegen = struct
   type name = int option ref
+  type relabeling = (int * int) list
 
   exception Invalid_name
 
   let worklist = Queue.create ()
   let pool = Dynarray.create ()
+  let bound_id () = Dynarray.length pool
 
   let create () =
-    let n = ref (Some (Dynarray.length pool)) in
+    let n = ref (Some (bound_id ())) in
     Dynarray.add_last pool n;
     n
 
@@ -22,73 +24,80 @@ module MakeGreedyNamegen = struct
 
   let validate n = read n (fun _ -> ())
   let get_id n = read n (fun i -> i)
-  let bound_id () = Dynarray.length pool
+  let equal n m = get_id n = get_id m
 
-  let sparse_map_pop map i =
-    match Hashtbl.find_opt map i with
-    | None -> i
-    | Some j ->
-        Hashtbl.remove map i;
-        j
-
-  let rec execute_erase map i =
-    if i = Dynarray.length pool - 1 then Dynarray.remove_last pool
+  let rec execute_erase r i =
+    if i = bound_id () - 1 then (
+      Dynarray.remove_last pool;
+      r)
     else
       let n = Dynarray.pop_last pool in
       match !n with
-      | None -> execute_erase map i
+      | None -> execute_erase r i
       | Some j ->
           n := Some i;
           Dynarray.set pool i n;
-          Hashtbl.add map i (sparse_map_pop map j)
+          (i, j) :: r
 
-  let rec compress_loop map =
+  let rec compress_loop r =
     match Queue.take_opt worklist with
-    | None -> ()
+    | None -> r
     | Some i ->
-        if i < Dynarray.length pool then execute_erase map i;
-        compress_loop map
+        if i < bound_id () then compress_loop (execute_erase r i)
+        else compress_loop r
 
-  let compress () =
-    let map = Hashtbl.create (Queue.length worklist) in
-    compress_loop map;
-    Hashtbl.fold (fun i j acc -> (i, j) :: acc) map []
+  let compress () = List.rev (compress_loop [])
+
+  let rec relabel ~move r =
+    match r with
+    | [] -> ()
+    | (i, j) :: r' ->
+        move ~from:j ~into:i;
+        relabel ~move r'
 end
 
 module MakeStableNamegen = struct
   type name = int option ref
+  type relabeling = int list
 
   exception Invalid_name
 
-  let pool = ref (Queue.create ())
+  let pool = Queue.create ()
+  let bound_id () = Queue.length pool
 
   let create () =
-    let queue = !pool in
-    let n = ref (Some (Queue.length queue)) in
-    Queue.add n queue;
+    let n = ref (Some (bound_id ())) in
+    Queue.add n pool;
     n
 
   let read n k = match !n with None -> raise Invalid_name | Some i -> k i
   let erase n = read n (fun _ -> n := None)
   let validate n = read n (fun _ -> ())
   let get_id n = read n (fun i -> i)
-  let bound_id () = Queue.length !pool
+  let equal n m = get_id n = get_id m
 
-  let rec compress_loop from into acc =
-    match Queue.take_opt from with
-    | None -> acc
+  let rec compress_loop q r =
+    match Queue.take_opt q with
+    | None -> r
     | Some n -> (
         match !n with
-        | None -> compress_loop from into acc
+        | None -> compress_loop q r
         | Some j ->
-            let i = Queue.length into in
-            n := Some i;
-            Queue.add n into;
-            compress_loop from into ((i, j) :: acc))
+            n := Some (bound_id ());
+            Queue.add n pool;
+            compress_loop q (j :: r))
 
   let compress () =
-    let temp = Queue.create () in
-    let map = compress_loop !pool temp [] in
-    pool := temp;
-    map
+    let q = Queue.create () in
+    Queue.transfer pool q;
+    List.rev (compress_loop q [])
+
+  let rec relabel_loop ~move r i =
+    match r with
+    | [] -> ()
+    | j :: r' ->
+        move ~from:j ~into:i;
+        relabel_loop ~move r' (i + 1)
+
+  let rec relabel ~move r = relabel_loop ~move r 0
 end
