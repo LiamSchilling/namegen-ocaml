@@ -22,5 +22,5 @@ dune build  # Build the library
 ## Project layout
 
 ```text
-lib/  The Namegen interface and multiple implementations
+lib/  The NameGen interface and multiple implementations
 ```

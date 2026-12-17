@@ -1,7 +1,7 @@
-module type Namegen = Namegen_intf.Namegen
+module type NameGen = Name_gen_intf.NameGen
 
-module MakeGreedyNamegen : Namegen
-(** An implementation of [Namegen] that uses a greedy strategy to perform very
+module MakeGreedyNameGen : NameGen
+(** An implementation of [NameGen] that uses a greedy strategy to perform very
     few relabelings per call to [compress ()]. This implementation IS NOT
     {i stable}, in the sense that [compress ()] does not preserve the creation
     order of names.
@@ -21,8 +21,8 @@ module MakeGreedyNamegen : Namegen
       {i |}[r]{i |}, a constant number of calls to [relabel a r] may be
       amortized to {i O(1)} time *)
 
-module MakeStableNamegen : Namegen
-(** An implementation of [Namegen] that reassembles the entire data structure
+module MakeStableNameGen : NameGen
+(** An implementation of [NameGen] that reassembles the entire data structure
     per call to [compress ()]. This implementation IS {i stable}, in the sense
     that [compress ()] preserves the creation order of names.
 

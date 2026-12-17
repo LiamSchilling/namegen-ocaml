@@ -1,7 +1,7 @@
-module type Namegen = Namegen_intf.Namegen
+module type NameGen = Name_gen_intf.NameGen
 
-module MakeGreedyNamegen = struct
-  type name = int option ref
+module MakeGreedyNameGen = struct
+  type t = int option ref
   type relabeling = (int * int) list
 
   exception Invalid_name
@@ -23,6 +23,7 @@ module MakeGreedyNamegen = struct
         Queue.add i worklist)
 
   let validate n = read n (fun _ -> ())
+  let is_valid n = Option.is_some !n
   let get_id n = read n (fun i -> i)
   let equal n m = get_id n = get_id m
 
@@ -47,17 +48,11 @@ module MakeGreedyNamegen = struct
         else compress_loop r
 
   let compress () = List.rev (compress_loop [])
-
-  let rec relabel ~move r =
-    match r with
-    | [] -> ()
-    | (i, j) :: r' ->
-        move ~from:j ~into:i;
-        relabel ~move r'
+  let relabel ~move r = List.iter (fun (i, j) -> move ~into:i ~from:j) r
 end
 
-module MakeStableNamegen = struct
-  type name = int option ref
+module MakeStableNameGen = struct
+  type t = int option ref
   type relabeling = int list
 
   exception Invalid_name
@@ -73,6 +68,7 @@ module MakeStableNamegen = struct
   let read n k = match !n with None -> raise Invalid_name | Some i -> k i
   let erase n = read n (fun _ -> n := None)
   let validate n = read n (fun _ -> ())
+  let is_valid n = Option.is_some !n
   let get_id n = read n (fun i -> i)
   let equal n m = get_id n = get_id m
 
@@ -92,12 +88,11 @@ module MakeStableNamegen = struct
     Queue.transfer pool q;
     List.rev (compress_loop q [])
 
-  let rec relabel_loop ~move r i =
-    match r with
-    | [] -> ()
-    | j :: r' ->
-        move ~from:j ~into:i;
-        relabel_loop ~move r' (i + 1)
-
-  let rec relabel ~move r = relabel_loop ~move r 0
+  let relabel ~move r =
+    List.fold_left
+      (fun i j ->
+        move ~into:i ~from:j;
+        i + 1)
+      0 r
+    |> ignore
 end
