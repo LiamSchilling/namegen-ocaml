@@ -19,11 +19,7 @@ module MakeNameMap (Key : NameGen) (Value : Inhabited) = struct
 
     let compress () =
       let r = Key.compress () in
-      Key.relabel
-        ~move:(fun ~into:i ~from:j ->
-          Dynarray.set store i (Dynarray.get store j))
-        r;
-      Dynarray.truncate store (Key.bound_id ());
+      Key.relabel (capture_dynarray store) r;
       r
   end
 
@@ -32,7 +28,7 @@ module MakeNameMap (Key : NameGen) (Value : Inhabited) = struct
   let get n = Dynarray.get store (Key.get_id n)
   let set n x = Dynarray.set store (Key.get_id n) x
   let remove n = set n (Value.default ())
-  let contains n = Value.is_default (get n)
+  let contains n = not (Value.is_default (get n))
 end
 
 module MakeNameToNameMap
@@ -46,5 +42,5 @@ struct
     set n x;
     x
 
-  let contains n = Value_.is_empty (get n)
+  let contains n = not (Value_.is_empty (get n))
 end

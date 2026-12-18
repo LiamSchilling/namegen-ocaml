@@ -2,7 +2,7 @@
 
 (name namegen)
 
-(version 0.1.0)
+(version 0.3.0)
 
 (generate_opam_files true)
 
@@ -27,4 +27,6 @@
   (ocamlformat (and (= 0.30.0) :with-dev-setup)))
  (tags
   ("name generation"
-   "stable identifiers")))
+   "stable identifiers"
+   "graphs"
+   "automata")))

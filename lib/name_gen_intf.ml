@@ -1,3 +1,8 @@
+type dynarray_intf = {
+  move_entry : into:int -> from:int -> unit;
+  remove_last : unit -> unit;
+}
+
 (** An interface for runtime name generation. Every fresh instance of [NameGen]
     provides generation of globally unique members (called "names") of its own
     [t] type.
@@ -27,11 +32,9 @@
     It goes without saying that any data (such as a name-indexed map) that
     depends on the previous identifiers is effectively destroyed by the
     relabeling. The data may be recovered using the [relabeling] value [r]
-    returned by [compress ()]. If [m] is the target data presented as an array
-    interface, then [relabel ~move:m r] has the effect of modifying [m] in-place
-    to agree with the new labeling. What happens to indices of [m] that are
-    out-of-bounds of the new labeling is unspecified, and accessing such an
-    index may be undefined behavior.
+    returned by [compress ()]. If [a] is the target data presented as an array
+    interface, then [relabel a r] has the effect of modifying [a] in-place to
+    agree with the new labeling.
 
     An implementation of [NameGen] is called {i stable} if [compress ()]
     preserves the creation order of names. That is, if any names [n] and [m] for
@@ -88,12 +91,11 @@ module type NameGen = sig
       return value records the relabeling, and may be passed to [relabel] to
       recover data that was destroyed as an effect of the relabeling. *)
 
-  val relabel : move:(into:int -> from:int -> unit) -> relabeling -> unit
-  (** Let [m] be a map from name identifiers to values, presented as an array
-      interface that exposes the [move] operation. Suppose that [compress ()] is
-      then called—effectively destroying [m]—and the relabeling [r] is returned.
-      Then, [m] may be recovered by calling [relabel ~move:m r], which has the
-      effect of modifying [m] in-place to agree with the new labeling. What
-      happens to indices of [m] that are out-of-bounds of the new labeling is
-      unspecified, and accessing such an index may be undefined behavior. *)
+  val relabel : dynarray_intf -> relabeling -> unit
+  (** Let [a] be a map from name identifiers to values, presented as a dynamic
+      array interface that exposes the [move_entry] and [remove_last]
+      operations. Suppose that [compress ()] is then called—effectively
+      destroying [a]—and the relabeling [r] is returned. Then, [a] may be
+      recovered by calling [relabel a r], which has the effect of modifying [a]
+      in-place to agree with the new labeling. *)
 end

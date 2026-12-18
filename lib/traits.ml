@@ -1,5 +1,6 @@
-module type Filterable = Traits_intf.Filterable
 module type Inhabited = Traits_intf.Inhabited
+module type Filterable = Traits_intf.Filterable
+module type Table = Traits_intf.Table
 
 module OptionFilterable (Elem : sig
   type t
@@ -10,7 +11,7 @@ struct
 
   let empty () = None
   let is_empty x = Option.is_none x
-  let filter p x = Option.bind x (fun y -> if p y then None else Some y)
+  let filter p x = Option.bind x (fun y -> if p y then Some y else None)
 end
 
 module ListFilterable (Elem : sig

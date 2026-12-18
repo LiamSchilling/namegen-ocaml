@@ -1,0 +1,4 @@
+(executable
+ (public_name namegen)
+ (name main)
+ (libraries namegen))

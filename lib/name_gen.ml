@@ -1,8 +1,16 @@
+type dynarray_intf = Name_gen_intf.dynarray_intf
+
 module type NameGen = Name_gen_intf.NameGen
 
-module MakeGreedyNameGen = struct
+module MakeGreedyNameGen () = struct
   type t = int option ref
-  type relabeling = (int * int) list
+  type instruction = MoveEntry of int * int | RemoveLast
+  type relabeling = instruction list
+
+  let do_instruction (a : dynarray_intf) i =
+    match i with
+    | MoveEntry (i, j) -> a.move_entry ~into:i ~from:j
+    | RemoveLast -> a.remove_last ()
 
   exception Invalid_name
 
@@ -34,26 +42,26 @@ module MakeGreedyNameGen = struct
     else
       let n = Dynarray.pop_last pool in
       match !n with
-      | None -> execute_erase r i
+      | None -> execute_erase (RemoveLast :: r) i
       | Some j ->
           n := Some i;
           Dynarray.set pool i n;
-          (i, j) :: r
+          MoveEntry (i, j) :: r
 
   let rec compress_loop r =
     match Queue.take_opt worklist with
     | None -> r
     | Some i ->
-        if i < bound_id () then compress_loop (execute_erase r i)
+        if i < bound_id () then compress_loop (RemoveLast :: execute_erase r i)
         else compress_loop r
 
   let compress () = List.rev (compress_loop [])
-  let relabel ~move r = List.iter (fun (i, j) -> move ~into:i ~from:j) r
+  let relabel (a : dynarray_intf) r = List.iter (do_instruction a) r
 end
 
-module MakeStableNameGen = struct
+module MakeStableNameGen () = struct
   type t = int option ref
-  type relabeling = int list
+  type relabeling = { move_list : int list; remove_count : int }
 
   exception Invalid_name
 
@@ -84,15 +92,28 @@ module MakeStableNameGen = struct
             compress_loop q (j :: r))
 
   let compress () =
+    let bound_id_ = bound_id () in
     let q = Queue.create () in
     Queue.transfer pool q;
-    List.rev (compress_loop q [])
+    {
+      move_list = List.rev (compress_loop q []);
+      remove_count = bound_id_ - bound_id ();
+    }
 
-  let relabel ~move r =
+  let relabel (a : dynarray_intf) r =
     List.fold_left
       (fun i j ->
-        move ~into:i ~from:j;
+        a.move_entry ~into:i ~from:j;
         i + 1)
-      0 r
-    |> ignore
+      0 r.move_list
+    |> ignore;
+    for _ = 1 to r.remove_count do
+      a.remove_last ()
+    done
 end
+
+let capture_dynarray a : dynarray_intf =
+  {
+    move_entry = (fun ~into:i ~from:j -> Dynarray.set a i (Dynarray.get a j));
+    remove_last = (fun () -> Dynarray.remove_last a);
+  }
