@@ -2,6 +2,10 @@ open Name_gen
 open Name_map
 open Traits
 
+type 'b automaton_adjacency = 'b Graphs_intf.automaton_adjacency
+type ('a, 'b) transducer_edge = ('a, 'b) Graphs_intf.transducer_edge
+type ('a, 'b) transducer_adjacency = ('a, 'b) Graphs_intf.transducer_adjacency
+
 module type Graph = Graphs_intf.Graph
 module type SuccessorGraph = Graphs_intf.SuccessorGraph
 module type MultiGraph = Graphs_intf.MultiGraph
@@ -48,4 +52,59 @@ module MakeAutomaton (Map : NameMap) (Tr : Table) (Init : Inhabited) = struct
 
   let get_init () = !init
   let set_init x = init := x
+end
+
+module MakeDeciderAutomaton
+    (Node : NameGen)
+    (Tr : Table with type value = Node.t)
+    (Filter : Filterable with type elem = Node.t and type t = Tr.t)
+    (Init : Inhabited with type t = Node.t) =
+  MakeAutomaton
+    (MakeNameToNameMap
+       (Node)
+       (struct
+         type elem = Node.t
+         type t = Tr.t automaton_adjacency
+
+         let empty () : t = { is_final = false; transitions = Filter.empty () }
+
+         let is_empty (x : t) =
+           (not x.is_final) && Filter.is_empty x.transitions
+
+         let filter p (x : t) : t =
+           { x with transitions = Filter.filter p x.transitions }
+       end))
+       (Tr)
+    (Init)
+
+module MakeSubsequentialTransducer
+    (Node : NameGen)
+    (Str : sig
+      type t
+    end)
+    (Tr : Table with type value = (Str.t, Node.t) transducer_edge)
+    (Filter : Filterable with type elem = Node.t and type t = Tr.t)
+    (Init : Inhabited with type t = (Str.t, Node.t) transducer_edge) =
+struct
+  type string = Str.t
+
+  include
+    MakeAutomaton
+      (MakeNameToNameMap
+         (Node)
+         (struct
+           type elem = Node.t
+           type t = (Str.t, Tr.t) transducer_adjacency
+
+           let empty () : t =
+             { final_output = None; transitions = Filter.empty () }
+
+           let is_empty (x : t) =
+             Option.is_none x.final_output && Filter.is_empty x.transitions
+
+           let filter p (x : t) : t =
+             { x with transitions = Filter.filter p x.transitions }
+         end))
+         (Tr)
+      (Init)
 end

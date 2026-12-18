@@ -30,7 +30,8 @@ module MakeNameMap : functor (Key : NameGen) -> functor (Value : Inhabited) ->
 
 (** An implementation of [NameMap] that is generic in the interface for keys
     ([Key]) and for values ([Value]), and which safely handles values that may
-    refer to other keys. This model easily specializes to:
+    refer to other keys. This model easily specializes to the following data
+    structures, which are developed in [graphs.mli]:
     - Adjacency-list graphs - keys are nodes and values are collections of nodes
     - Deterministic automata - keys are states and values are character-to-state
       maps

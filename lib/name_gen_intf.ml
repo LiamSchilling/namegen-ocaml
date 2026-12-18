@@ -1,7 +1,14 @@
 type dynarray_intf = {
-  move_entry : into:int -> from:int -> unit;
+  move_entry : int -> int -> unit;
   remove_last : unit -> unit;
 }
+(** A minimal dynamic array interface, exposed to the [relabel] method of
+    [NameGen].
+    - [move_entry i j] should have the effect of setting the [i]th entry of the
+      array to the value contained in the [j]th entry of the array. It will only
+      be called with in-bounds indices.
+    - [remove_last ()] should have the effect of removing the last element of
+      the array. It will only be called when the array is non-empty. *)
 
 (** An interface for runtime name generation. Every fresh instance of [NameGen]
     provides generation of globally unique members (called "names") of its own
@@ -18,7 +25,7 @@ type dynarray_intf = {
     that names operate more flexibly as keys for "map" data structures. For
     instance, resizable arrays are a reasonable representation of such a map
     under this scheme, but would not be without small integer identifiers (this
-    approach is developed by the [Namemap] module).
+    approach is developed by the [NameMap] module).
 
     Maintaining small integer identifiers demands explicit management to avoid
     "leaking" the identifiers associated with names that go out of scope: Names

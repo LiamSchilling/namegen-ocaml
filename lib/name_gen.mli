@@ -2,6 +2,10 @@ type dynarray_intf = Name_gen_intf.dynarray_intf
 
 module type NameGen = Name_gen_intf.NameGen
 
+val capture_dynarray : 'a Dynarray.t -> dynarray_intf
+(** Wrap a dynamic array into a minimal [dynarray_intf] interface, by way of
+    which the array may be mutated in-place. *)
+
 (** An implementation of [NameGen] that uses a greedy strategy to perform very
     few relabelings per call to [compress ()]. This implementation IS NOT
     {i stable}, in the sense that [compress ()] does not preserve the creation
@@ -43,5 +47,3 @@ module MakeGreedyNameGen : functor () -> NameGen
       {i |}[r]{i |}, a constant number of calls to [relabel a r] may be
       amortized to {i O(1)} time *)
 module MakeStableNameGen : functor () -> NameGen
-
-val capture_dynarray : 'a Dynarray.t -> dynarray_intf

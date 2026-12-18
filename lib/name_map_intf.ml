@@ -1,7 +1,7 @@
 open Name_gen
 open Traits
 
-(** A mutable key-value map interface with an unbounded space of keys, given by
+(** A mutable key-value map interface, with an unbounded space of keys given by
     a name generator ([NameGen]). The values are equipped with a default member
     (exposed by the [Inhabited] trait), which is taken to mean that the
     corresponding key is not present in the map. A newly-generated key initially

@@ -30,12 +30,30 @@ module type Filterable = sig
   *)
 end
 
+(** An interface for mutable key-value maps (called "tables"), with the ability
+    to retrieve the value associated with a key (if it exists), to set the value
+    of a key, and to remove a key. *)
 module type Table = sig
   type key
+  (** The type of keys. *)
+
   type value
+  (** The type of values. *)
+
   type t
+  (** The type of "tables", or key-value maps. *)
 
   val find : t -> key -> value option
+  (** Retrieve the value associated with a key, or return [None] if the key is
+      not present in the table. *)
+
   val insert : t -> key -> value -> unit
+  (** Set the value associated with a key. The previous value is discarded. *)
+
   val remove : t -> key -> unit
+  (** Remove a key and its associated value, or do nothing if the key is not
+      present in the table. *)
+
+  val contains : t -> key -> bool
+  (** Check whether the table contains a key. *)
 end
